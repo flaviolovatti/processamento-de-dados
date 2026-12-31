@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caderno de Processamento de Dados</title>
+<meta name="description" content="Processamento de dados em Java puro, em três níveis: lote, dados para análise e dados em movimento. Cada exemplo tem demo executável e página com simulador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/caderno.css">
+<style>
+.idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.idx-item { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.idx-item:hover { border-color: var(--accent); }
+.idx-item.is-done { border-color: var(--ok); }
+.idx-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 10px; text-decoration: none; color: var(--fg); flex: 1; }
+.idx-card span:last-child { color: var(--muted); font-size: 0.9rem; }
+.done { display: flex; align-items: center; gap: 8px; padding: 8px 16px 12px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--ok); width: 16px; height: 16px; margin: 0; }
+.is-done .done { color: var(--ok); }
+.level-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.level-count { font: 600 0.8rem var(--font-mono); color: var(--muted); }
+.level.is-done .level-count { color: var(--ok); }
+.goal { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.progress { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.progress .bar { height: 10px; }
+.progress .bar > i { background: var(--ok); transition: width .3s; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.steps a { font: 500 0.75rem var(--font-mono); color: var(--muted); text-decoration: none; border-top: 3px solid var(--line); padding-top: 6px; }
+.steps a.is-done { color: var(--ok); border-top-color: var(--ok); }
+.ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.ctx > div { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+</style>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">processamento-de-dados · 6 exemplos em 3 níveis</span>
+  <h1>Caderno de Processamento de Dados</h1>
+  <p class="lede">O que acontece com os dados depois que a aplicação grava: o lote que reprocessa tudo, o formato que deixa a análise barata e o fluxo que leva cada mudança adiante assim que ela acontece. São três níveis em ordem, e cada exemplo tem uma demo executável e uma página com simulador, diagramas, limites e perguntas de entrevista.</p>
+  <p>Este caderno faz parte da <a href="https://flaviolovatti.github.io/">Trilha dos cadernos</a>, que diz por onde começar e onde um continua o outro.</p>
+</header>
+
+<section aria-labelledby="prog-h">
+  <span class="eyebrow">Seu progresso</span>
+  <h2 id="prog-h">Estude na ordem dos níveis</h2>
+  <p class="hint">Cada nível usa o que o anterior construiu. Marque "estudado" em cada exemplo: a marcação fica só neste navegador.</p>
+  <div class="progress">
+    <div class="level-head"><b id="prog-text">0 de 6 exemplos estudados</b><button type="button" id="reset" class="hint">limpar</button></div>
+    <div class="bar" role="progressbar" aria-labelledby="prog-text" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><i style="width:0%"></i></div>
+    <div class="steps"><a href="#lv1-h">1 · Lote</a><a href="#lv2-h">2 · Análise</a><a href="#lv3-h">3 · Movimento</a></div>
+  </div>
+</section>
+
+<section aria-labelledby="ctx-h">
+  <span class="eyebrow">Antes e depois</span>
+  <h2 id="ctx-h">De onde este caderno parte e para onde ele leva</h2>
+  <div class="ctx">
+    <div><b>Antes de começar</b><ul class="plain"><li><a href="https://flaviolovatti.github.io/system-design-learning/storage/30-btree.html">B+tree (system-design-learning, 30)</a> e <a href="https://flaviolovatti.github.io/system-design-learning/storage/18-lsm-tree.html">LSM tree (system-design-learning, 18)</a>: como o banco guarda a linha, o ponto de partida do formato colunar e do log que o CDC lê.</li><li><a href="https://flaviolovatti.github.io/system-design-learning/messaging/22-partitioned-log.html">Log particionado e consumer groups (system-design-learning, 22)</a> e <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/32-pipes-and-filters.html">Pipes and Filters (design-pattern-learning, 32)</a>: o transporte e a forma do pipeline que os níveis 1 e 3 usam.</li></ul></div>
+    <div><b>Depois deste caderno</b><ul class="plain"><li><a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a> e <a href="https://flaviolovatti.github.io/system-design-learning/messaging/81-schema-registry.html">Schema registry e evolução de eventos (system-design-learning, 81)</a>: o que o fluxo precisa garantir quando o consumidor reprocessa e quando o evento muda de forma.</li><li><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/42-outbox.html">Transactional Outbox (design-pattern-learning, 42)</a>: a alternativa ao CDC quando a aplicação pode escrever o evento junto com a transação.</li><li><a href="https://flaviolovatti.github.io/system-design-learning/casestudies/75-ad-click-aggregation.html">Agregação de cliques de anúncios (system-design-learning, 75)</a>: um estudo de caso que junta lote, janelas e reprocessamento.</li></ul></div>
+  </div>
+</section>
+
+<section class="level" data-level="1" aria-labelledby="lv1-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 1 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv1-h">Processamento em lote</h2>
+  <p>Os dados inteiros, de uma vez, em muitas máquinas: dividir, embaralhar e juntar, e o mesmo modelo repetido em superpassos quando o dado é um grafo.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>dizer o que map, shuffle e reduce fazem e onde o combiner economiza;</li><li>tratar chave quente, máquina que cai e straggler sem refazer o job;</li><li>escolher entre reduce-side e broadcast join;</li><li>escrever um algoritmo de grafo pensando como um vértice, com barreira entre superpassos.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="01"><a class="idx-card" href="nivel-1/01-mapreduce.html"><span class="eyebrow">01</span><strong>MapReduce e processamento em lote</strong><span>Map, shuffle e reduce de verdade sobre 1 milhão de linhas: combiner, chave quente e sal, máquina que cai e saída atômica, stragglers e especulação, localidade, reduce-side × broadcast join e por que o Spark venceu.</span></a><label class="done"><input type="checkbox" data-n="01"> estudado</label></div>
+<div class="idx-item" data-n="02"><a class="idx-card" href="nivel-1/02-graph-processing.html"><span class="eyebrow">02</span><strong>Processamento de grafos: Pregel e PageRank</strong><span>Pense como um vértice: superpassos com barreira e voteToHalt num motor BSP, PageRank com vértices sem saída, combiners que cortam 40% dos bytes, componentes conexos e menor caminho, e particionamento com supernó.</span></a><label class="done"><input type="checkbox" data-n="02"> estudado</label></div>
+  </div>
+</section>
+
+<section class="level" data-level="2" aria-labelledby="lv2-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 2 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv2-h">Dados para análise</h2>
+  <p>O lote ficou rápido de escrever; agora ele precisa ficar barato de ler. Primeiro o arquivo por coluna, depois a tabela feita de arquivos imutáveis que várias pessoas escrevem ao mesmo tempo.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>explicar por que guardar por coluna corta bytes lidos e qual codificação serve a cada coluna;</li><li>usar projeção, pushdown e zone maps para não ler o que a consulta não precisa;</li><li>publicar um lote inteiro ou nada, com snapshot e troca de ponteiro;</li><li>escolher entre copy-on-write e merge-on-read.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="03"><a class="idx-card" href="nivel-2/03-columnar-storage.html"><span class="eyebrow">03</span><strong>Armazenamento colunar e compressão</strong><span>Por linha × por coluna, dicionário, RLE, delta e FOR medidos coluna a coluna, ordem das linhas, zone maps, de 102 MB para 66 KB com projeção e pushdown, execução vetorizada, delta store e Parquet.</span></a><label class="done"><input type="checkbox" data-n="03"> estudado</label></div>
+<div class="idx-item" data-n="04"><a class="idx-card" href="nivel-2/04-lakehouse-table-format.html"><span class="eyebrow">04</span><strong>Lakehouse e formato de tabela</strong><span>Arquivos imutáveis, manifestos, snapshots e um ponteiro trocado com CAS: o lote pela metade e o escritor atropelado no lago cru, retentativa otimista, viagem no tempo, poda por min/max e copy-on-write × merge-on-read.</span></a><label class="done"><input type="checkbox" data-n="04"> estudado</label></div>
+  </div>
+</section>
+
+<section class="level" data-level="3" aria-labelledby="lv3-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 3 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv3-h">Dados em movimento</h2>
+  <p>Em vez de reprocessar tudo, levar cada mudança adiante assim que ela acontece: tirar as mudanças do banco sem perder nenhuma e agregá-las no tempo em que aconteceram.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>capturar mudanças do log do banco sem perder delete nem transação longa;</li><li>fazer o snapshot inicial sem buraco e consumir de forma idempotente;</li><li>distinguir tempo do evento de tempo de processamento e escolher a janela;</li><li>usar watermark e allowed lateness para trocar completude por latência.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="05"><a class="idx-card" href="nivel-3/05-change-data-capture.html"><span class="eyebrow">05</span><strong>Change data capture (CDC)</strong><span>Dupla escrita × polling por updated_at × ler o log de transações: deletes e transações longas perdidos, snapshot sem buraco, partição pela chave, idempotência por LSN, slot que segura o WAL e outbox.</span></a><label class="done"><input type="checkbox" data-n="05"> estudado</label></div>
+<div class="idx-item" data-n="06"><a class="idx-card" href="nivel-3/06-stream-windows-watermarks.html"><span class="eyebrow">06</span><strong>Stream processing: janelas e watermarks</strong><span>Tempo do evento × de processamento, janelas fixas, deslizantes e de sessão, watermark e a troca entre completude e latência, allowed lateness com atualizações, estado incremental e checkpoints.</span></a><label class="done"><input type="checkbox" data-n="06"> estudado</label></div>
+  </div>
+</section>
+</main>
+<script>
+(() => {
+  const KEY = 'processamento-de-dados:estudados';
+  const load = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return new Set(); } };
+  const save = s => { try { localStorage.setItem(KEY, JSON.stringify([...s])); } catch (e) {} };
+  let done = load();
+  const total = 6;
+  function render() {
+    document.querySelectorAll('.idx-item').forEach(el => {
+      const on = done.has(el.dataset.n);
+      el.classList.toggle('is-done', on);
+      el.querySelector('input').checked = on;
+    });
+    document.querySelectorAll('.level').forEach(lv => {
+      const items = [...lv.querySelectorAll('.idx-item')];
+      const k = items.filter(el => done.has(el.dataset.n)).length;
+      const complete = k === items.length;
+      lv.classList.toggle('is-done', complete);
+      lv.querySelector('.level-count').textContent = complete ? 'nível concluído' : k + ' de ' + items.length;
+      const step = document.querySelector('.steps a[href="#lv' + lv.dataset.level + '-h"]');
+      if (step) step.classList.toggle('is-done', complete);
+    });
+    const n = [...done].filter(x => document.querySelector('.idx-item[data-n="' + x + '"]')).length;
+    document.getElementById('prog-text').textContent = n + ' de ' + total + ' exemplos estudados';
+    const bar = document.querySelector('.progress .bar');
+    bar.setAttribute('aria-valuenow', n);
+    bar.firstElementChild.style.width = (100 * n / total) + '%';
+  }
+  document.addEventListener('change', ev => {
+    const n = ev.target.dataset && ev.target.dataset.n;
+    if (!n) return;
+    ev.target.checked ? done.add(n) : done.delete(n);
+    save(done); render();
+  });
+  document.getElementById('reset').addEventListener('click', () => { done = new Set(); save(done); render(); });
+  render();
+})();
+</script>
+</body>
+</html>
