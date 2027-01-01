@@ -66,4 +66,4 @@ O código de cada exemplo fica em `src/main/java/dados/<pacote>`.
 
 ## Origem
 
-Os seis exemplos vieram do [system-design-learning](https://github.com/flaviolovatti/system-design-learning), na reorganização por tema (antes 43, 91, 44, 65, 38 e 37).
+Os seis exemplos vieram do system-design-learning, na reorganização por tema (antes 43, 91, 44, 65, 38 e 37).
