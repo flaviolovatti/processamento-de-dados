@@ -208,7 +208,7 @@ table.cfg td.param code { overflow-wrap: normal; }
   </nav>
   <span class="eyebrow">04 · Nível 2 · Análise</span>
   <h1>Lakehouse e formato de tabela</h1>
-  <p class="lede">Um data lake guarda os dados em arquivos colunares baratos num object store (<a href="https://flaviolovatti.github.io/system-design-learning/storage/58-object-storage.html">Object storage (estilo S3) (system-design-learning, 58)</a>). Só que o object store não tem transação: gravar 10 arquivos são 10 operações separadas, e "a tabela" é só o que estiver no diretório naquele instante. Um <strong>formato de tabela</strong>, como o Apache Iceberg, põe uma camada de metadados imutáveis por cima: manifestos com estatísticas, snapshots e um único ponteiro trocado por <strong>compare-and-swap</strong>. Com isso o lago ganha commits atômicos, escritores concorrentes, viagem no tempo, deletes e poda de arquivos, sem deixar de ser um monte de arquivos num bucket.</p>
+  <p class="lede">Um data lake guarda os dados em arquivos colunares baratos num object store (<a href="https://flaviolovatti.github.io/armazenamento/nivel-4/10-object-storage.html">Object storage (estilo S3) (armazenamento, 10)</a>). Só que o object store não tem transação: gravar 10 arquivos são 10 operações separadas, e "a tabela" é só o que estiver no diretório naquele instante. Um <strong>formato de tabela</strong>, como o Apache Iceberg, põe uma camada de metadados imutáveis por cima: manifestos com estatísticas, snapshots e um único ponteiro trocado por <strong>compare-and-swap</strong>. Com isso o lago ganha commits atômicos, escritores concorrentes, viagem no tempo, deletes e poda de arquivos, sem deixar de ser um monte de arquivos num bucket.</p>
 </header>
 
 <section aria-labelledby="sim-h">
@@ -387,7 +387,7 @@ store.put(path, next, ...);
     </div>
     <div class="notes" style="grid-template-columns:minmax(0,1fr)">
       <div class="note"><h3>O passado está lá</h3><p>Ler um snapshot antigo é ler a lista de manifestos que valia naquele instante. Os arquivos são os mesmos; nada é reconstruído. Serve para reproduzir um relatório, depurar um pipeline e auditar.</p></div>
-      <div class="note"><h3>Desfazer um job é trocar o ponteiro</h3><p>O rollback grava só uma versão nova dos metadados apontando para o snapshot bom: 17 KB, contra os megabytes de dados que o job ruim gravou. É o mesmo raciocínio do event sourcing de <a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">CQRS e event sourcing (system-design-learning, 16)</a>: o histórico é a fonte, o estado atual é uma escolha.</p></div>
+      <div class="note"><h3>Desfazer um job é trocar o ponteiro</h3><p>O rollback grava só uma versão nova dos metadados apontando para o snapshot bom: 17 KB, contra os megabytes de dados que o job ruim gravou. É o mesmo raciocínio do event sourcing de <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-4/15-cqrs-event-sourcing.html">CQRS e event sourcing (mensageria-e-integracao, 15)</a>: o histórico é a fonte, o estado atual é uma escolha.</p></div>
     </div>
   </div>
 </section>
@@ -483,7 +483,7 @@ store.put(path, next, ...);
     </div>
     <div class="notes" style="grid-template-columns:minmax(0,1fr)">
       <div class="note"><h3>O preço da viagem no tempo</h3><p>Enquanto algum snapshot aponta para um arquivo, ele não pode sair do store. Expirar snapshots é escolher até quando dá para voltar no tempo e liberar o resto: aqui, 9,4 dos 10,5 MB.</p></div>
-      <div class="note"><h3>Órfão com carência</h3><p>Órfão é o que nenhum snapshot alcança: lixo de commits que nunca aconteceram. Mas um arquivo gravado há segundos pode ser de um commit que ainda vai trocar o ponteiro. Sem carência, a limpeza apaga os 5 arquivos dele, e o commit publica uma tabela que aponta para arquivos que não existem. É o mesmo cuidado da coleta de lixo de <a href="https://flaviolovatti.github.io/system-design-learning/storage/58-object-storage.html">Object storage (estilo S3) (system-design-learning, 58)</a>.</p></div>
+      <div class="note"><h3>Órfão com carência</h3><p>Órfão é o que nenhum snapshot alcança: lixo de commits que nunca aconteceram. Mas um arquivo gravado há segundos pode ser de um commit que ainda vai trocar o ponteiro. Sem carência, a limpeza apaga os 5 arquivos dele, e o commit publica uma tabela que aponta para arquivos que não existem. É o mesmo cuidado da coleta de lixo de <a href="https://flaviolovatti.github.io/armazenamento/nivel-4/10-object-storage.html">Object storage (estilo S3) (armazenamento, 10)</a>.</p></div>
     </div>
   </div>
 </section>
@@ -533,7 +533,7 @@ store.put(path, next, ...);
     <div class="case"><span class="who">Databricks · Delta Lake (VLDB 2020)</span><h3>O estado é um log de commits</h3>
       <p><b>Problema:</b> o mesmo do lago cru, num ambiente centrado no Spark, com muitos jobs gravando nas mesmas tabelas.</p>
       <p><b>Escolha:</b> um log em <code>_delta_log/</code> com um JSON numerado por commit e um checkpoint em Parquet a cada 10 commits, para o leitor não precisar reler o log inteiro. Commitar é criar o próximo número do log só se ele ainda não existir.</p>
-      <p><b>Trade-off:</b> o "put-if-absent" é o CAS do cenário 3. Em object stores que não ofereciam essa operação, era preciso um coordenador externo para os escritores não se atropelarem; as escritas condicionais do S3 (<a href="https://flaviolovatti.github.io/system-design-learning/storage/58-object-storage.html">Object storage (estilo S3) (system-design-learning, 58)</a>) tiram essa peça.</p></div>
+      <p><b>Trade-off:</b> o "put-if-absent" é o CAS do cenário 3. Em object stores que não ofereciam essa operação, era preciso um coordenador externo para os escritores não se atropelarem; as escritas condicionais do S3 (<a href="https://flaviolovatti.github.io/armazenamento/nivel-4/10-object-storage.html">Object storage (estilo S3) (armazenamento, 10)</a>) tiram essa peça.</p></div>
     <div class="case"><span class="who">Uber · origem do Apache Hudi</span><h3>Upserts incrementais sobre o lago</h3>
       <p><b>Problema:</b> manter no lago uma cópia de tabelas de banco que mudam o tempo todo, sem reescrever partições inteiras a cada lote e permitindo consultar só o que mudou.</p>
       <p><b>Escolha:</b> tabelas copy-on-write ou merge-on-read, uma linha do tempo de ações em <code>.hoodie/</code> e consultas incrementais ("o que mudou desde o commit X"), alimentadas pelo <a href="../nivel-3/05-change-data-capture.html">CDC</a>.</p>
@@ -583,7 +583,7 @@ store.put(path, next, ...);
   <span class="eyebrow">Operação</span>
   <h2 id="prod-h">Em produção</h2>
   <div class="notes">
-    <div class="note"><h3>Manutenção é parte da tabela</h3><p>Compactar arquivos e manifestos, expirar snapshots e remover órfãos são rotinas agendadas (<a href="https://flaviolovatti.github.io/system-design-learning/casestudies/50-distributed-scheduler.html">Agendador distribuído de jobs (system-design-learning, 50)</a>), com dono e alarme. No cenário 7, seis horas de streaming sem elas deixam o planejamento em ~37,8 s; com dados e manifestos compactados, ~0,1 s.</p></div>
+    <div class="note"><h3>Manutenção é parte da tabela</h3><p>Compactar arquivos e manifestos, expirar snapshots e remover órfãos são rotinas agendadas (<a href="https://flaviolovatti.github.io/estudos-de-caso/nivel-4/18-distributed-scheduler.html">Agendador distribuído de jobs (estudos-de-caso, 18)</a>), com dono e alarme. No cenário 7, seis horas de streaming sem elas deixam o planejamento em ~37,8 s; com dados e manifestos compactados, ~0,1 s.</p></div>
     <div class="note"><h3>Commit em lotes</h3><p>Cada commit cria pelo menos um arquivo, um manifesto e uma versão de metadados. Um commit a cada 10 s gera 2.160 arquivos em 6 h; juntar por minuto ou por tamanho corta isso na origem, antes de depender da compactação.</p></div>
     <div class="note"><h3>Retenção é decisão de negócio</h3><p>Viagem no tempo, custo do bucket e LGPD puxam para lados diferentes. Um delete só some do storage quando os snapshots que ainda apontam para o arquivo expiram; no cenário 8, isso libera 9,4 MB de 10,5 MB. Defina a janela por tabela e documente.</p></div>
     <div class="note"><h3>Separe quem escreve</h3><p>Muitos escritores na mesma tabela disputam o mesmo ponteiro (cenário 3). Prefira um escritor por tabela ou por partição, e agende a compactação longe do pico de ingestão: ela é a operação que mais conflita.</p></div>
@@ -630,7 +630,7 @@ store.put(path, next, ...);
   <details><summary>Quanto custa voltar no tempo ou desfazer um job?</summary>
     <p>Ler um snapshot antigo é ler a lista de manifestos daquele instante; os arquivos são os mesmos, nada é reconstruído. Desfazer é gravar uma versão nova dos metadados apontando para o snapshot bom. No cenário 4, o rollback de um job que duplicou um dia grava 17.248 bytes, só metadados.</p>
     <p class="fu"><b>Follow-up:</b> "Até quando dá para voltar?" Até o snapshot mais antigo ainda não expirado; no Delta, até o fim da retenção do log (30 dias por padrão).</p>
-    <p class="pit"><b>Erro comum:</b> tratar viagem no tempo como backup. Os snapshots vivem no mesmo bucket e na mesma conta; uma exclusão do bucket leva tudo (<a href="https://flaviolovatti.github.io/system-design-learning/storage/66-backup-disaster-recovery.html">Backup e recuperação de desastres (system-design-learning, 66)</a>).</p></details>
+    <p class="pit"><b>Erro comum:</b> tratar viagem no tempo como backup. Os snapshots vivem no mesmo bucket e na mesma conta; uma exclusão do bucket leva tudo (<a href="https://flaviolovatti.github.io/armazenamento/nivel-4/12-backup-disaster-recovery.html">Backup e recuperação de desastres (armazenamento, 12)</a>).</p></details>
   <details><summary>Como mudar o schema sem reescrever os arquivos antigos?</summary>
     <p>Identificando colunas por id, e não por nome ou posição. Renomear, reordenar e apagar viram mudanças só de metadados, e arquivos antigos continuam sendo lidos certo. No cenário 9, apagar <code>regiao</code> e criar outra com o mesmo nome lê 33,3% dos valores errado por nome e 66,7% por posição; por id, 0%.</p>
     <p class="fu"><b>Follow-up:</b> "E mudar o tipo?" Só promoções seguras (int para long, float para double, aumentar a precisão de um decimal); o resto exige reescrever.</p>
@@ -643,7 +643,7 @@ store.put(path, next, ...);
   <h3 class="iv-group">Follow-ups do entrevistador</h3>
   <details><summary>Um cliente pediu exclusão pela LGPD. Quando o dado some de verdade?</summary>
     <p>Em três passos: o delete (copy-on-write reescreve os arquivos, merge-on-read grava um arquivo de delete), a compactação que materializa o delete, e a expiração dos snapshots antigos seguida da limpeza dos arquivos. Até o último passo, o dado continua no bucket, alcançável por viagem no tempo.</p>
-    <p class="fu"><b>Follow-up:</b> "Com 30 dias de retenção, o prazo legal fecha?" Só se a janela de retenção couber no prazo; senão, expire antes nessa tabela ou cifre por cliente e jogue a chave fora (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">CQRS e event sourcing (system-design-learning, 16)</a>).</p>
+    <p class="fu"><b>Follow-up:</b> "Com 30 dias de retenção, o prazo legal fecha?" Só se a janela de retenção couber no prazo; senão, expire antes nessa tabela ou cifre por cliente e jogue a chave fora (<a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-4/15-cqrs-event-sourcing.html">CQRS e event sourcing (mensageria-e-integracao, 15)</a>).</p>
     <p class="pit"><b>Erro comum:</b> considerar o delete concluído quando a consulta para de mostrar a linha.</p></details>
   <details><summary>O streaming grava a cada 10 s e as consultas ficaram lentas. O que você faz?</summary>
     <p>Mede arquivos e manifestos por snapshot, aumenta o intervalo ou o tamanho dos commits na origem e agenda compactação de dados e de manifestos fora do pico, expirando os snapshots que ela torna inúteis. No cenário 7, a combinação leva a consulta de 2.521 GETs para 5.</p>

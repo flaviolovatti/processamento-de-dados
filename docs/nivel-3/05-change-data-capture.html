@@ -279,7 +279,7 @@ pre { font-variant-ligatures: none; }
 <text class="t-ok" x="620" y="160">todo commit,</text><text class="t-ok" x="620" y="176">na ordem,</text><text class="t-ok" x="620" y="192">com deletes</text>
 </svg>
     </div>
-    <figcaption>O banco já escreve tudo num log antes de mudar os dados (o WAL, para se recuperar de crash e alimentar réplicas, como em <a href="https://flaviolovatti.github.io/system-design-learning/partitioning/27-leader-follower-replication.html">Replicação líder-seguidor (system-design-learning, 27)</a>). O CDC lê esse mesmo log: a aplicação não precisa saber que existem cópias, e cada consumidor lê no seu ritmo.</figcaption>
+    <figcaption>O banco já escreve tudo num log antes de mudar os dados (o WAL, para se recuperar de crash e alimentar réplicas, como em <a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-2/04-leader-follower-replication.html">Replicação líder-seguidor (replicacao-e-particionamento, 04)</a>). O CDC lê esse mesmo log: a aplicação não precisa saber que existem cópias, e cada consumidor lê no seu ritmo.</figcaption>
   </figure>
 </section>
 
@@ -387,7 +387,7 @@ pre { font-variant-ligatures: none; }
     <div class="notes" style="grid-template-columns:minmax(0,1fr)">
       <div class="note"><h3>O buraco</h3><p>Uma cópia nova precisa começar com tudo o que já existe. Se o streaming começa no fim da cópia, o que mudou durante os 30 s de cópia nunca chega: 2.923 linhas erradas para sempre.</p></div>
       <div class="note"><h3>Anotar o LSN antes</h3><p>Lendo o log desde a posição anotada antes de copiar, tudo converge. Sem uma foto consistente, porém, uma linha copiada depois de mudar recebe de novo o evento antigo e mostra por um tempo um valor mais velho do que já mostrou.</p></div>
-      <div class="note"><h3>Como o Debezium faz</h3><p>Cria o slot (que fixa o LSN), copia numa transação REPEATABLE READ com a foto daquele LSN (<a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">MVCC e níveis de isolamento (system-design-learning, 21)</a>) e começa o streaming dali. Para tabelas enormes, o snapshot incremental copia por blocos enquanto o streaming já corre (o algoritmo DBLog, da Netflix).</p></div>
+      <div class="note"><h3>Como o Debezium faz</h3><p>Cria o slot (que fixa o LSN), copia numa transação REPEATABLE READ com a foto daquele LSN (<a href="https://flaviolovatti.github.io/armazenamento/nivel-2/04-mvcc-isolation.html">MVCC e níveis de isolamento (armazenamento, 04)</a>) e começa o streaming dali. Para tabelas enormes, o snapshot incremental copia por blocos enquanto o streaming já corre (o algoritmo DBLog, da Netflix).</p></div>
     </div>
   </div>
 </section>
@@ -415,7 +415,7 @@ pre { font-variant-ligatures: none; }
       </table>
     </div>
   </div>
-  <p>O conector publica cada evento num log particionado (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/22-partitioned-log.html">Log particionado e consumer groups (system-design-learning, 22)</a>). A chave da partição é a chave primária da linha: assim, todas as mudanças de um produto ficam na mesma partição, em ordem. A entrega é pelo menos uma vez: quem cai reprocessa desde o último offset commitado. O LSN é um id natural, único e crescente; guardar o último aplicado por chave torna o consumidor idempotente, a mesma ideia de <a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a>. O histórico esperado tinha 18.982 linhas; sem o filtro, ganhou 3.948 duplicadas.</p>
+  <p>O conector publica cada evento num log particionado (<a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-1/02-partitioned-log.html">Log particionado e consumer groups (mensageria-e-integracao, 02)</a>). A chave da partição é a chave primária da linha: assim, todas as mudanças de um produto ficam na mesma partição, em ordem. A entrega é pelo menos uma vez: quem cai reprocessa desde o último offset commitado. O LSN é um id natural, único e crescente; guardar o último aplicado por chave torna o consumidor idempotente, a mesma ideia de <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-2/07-exactly-once.html">Exactly-once em mensageria (mensageria-e-integracao, 07)</a>. O histórico esperado tinha 18.982 linhas; sem o filtro, ganhou 3.948 duplicadas.</p>
 </section>
 
 <section aria-labelledby="sl-h">
@@ -462,10 +462,10 @@ pre { font-variant-ligatures: none; }
 <span class="hl"><span class="k">INSERT INTO</span> outbox (tipo, payload) <span class="k">VALUES</span> ('PedidoCriado', …);</span>
 <span class="k">COMMIT</span>;
 <span class="c">-- o CDC lê o INSERT na outbox do log e publica</span></pre>
-      <p class="hint">966 pedidos commitados, 966 eventos no log. É o transactional outbox de <a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a>, sem o job de polling na tabela: o Debezium tem um roteador de outbox que transforma essas linhas em eventos de domínio.</p>
+      <p class="hint">966 pedidos commitados, 966 eventos no log. É o transactional outbox de <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-2/07-exactly-once.html">Exactly-once em mensageria (mensageria-e-integracao, 07)</a>, sem o job de polling na tabela: o Debezium tem um roteador de outbox que transforma essas linhas em eventos de domínio.</p>
     </div>
   </div>
-  <p>O outbox do lado da aplicação, com o relay por polling ou por Debezium, está no <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/42-outbox.html">Transactional Outbox (design-pattern-learning, 42)</a>.</p>
+  <p>O outbox do lado da aplicação, com o relay por polling ou por Debezium, está no <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-2/06-outbox.html">Transactional Outbox (mensageria-e-integracao, 06)</a>.</p>
 </section>
 
 <section aria-labelledby="cmp-h">
@@ -486,16 +486,16 @@ pre { font-variant-ligatures: none; }
     </table>
   </div>
   <div class="notes">
-    <div class="note"><h3>Mudança de schema</h3><p>Os eventos carregam o formato da tabela. Adicionar uma coluna opcional é seguro; renomear ou mudar o tipo quebra consumidores antigos. O usual é um registry de schemas (Avro ou Protobuf) com regras de compatibilidade, como no versionamento de eventos de <a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">CQRS e event sourcing (system-design-learning, 16)</a>.</p></div>
+    <div class="note"><h3>Mudança de schema</h3><p>Os eventos carregam o formato da tabela. Adicionar uma coluna opcional é seguro; renomear ou mudar o tipo quebra consumidores antigos. O usual é um registry de schemas (Avro ou Protobuf) com regras de compatibilidade, como no versionamento de eventos de <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-4/15-cqrs-event-sourcing.html">CQRS e event sourcing (mensageria-e-integracao, 15)</a>.</p></div>
     <div class="note"><h3>Eventos de tabela não são eventos de domínio</h3><p>"A linha de pedidos mudou o status de 2 para 3" expõe o modelo interno do banco. Para outros times, prefira publicar eventos de negócio pela outbox e deixar o CDC bruto para cópias internas (busca, cache, warehouse).</p></div>
-    <div class="note"><h3>Mesmo log, outro uso</h3><p>Réplicas (<a href="https://flaviolovatti.github.io/system-design-learning/partitioning/27-leader-follower-replication.html">Replicação líder-seguidor (system-design-learning, 27)</a>) e CDC leem o mesmo WAL. A LSM tree (<a href="https://flaviolovatti.github.io/system-design-learning/storage/18-lsm-tree.html">LSM tree (system-design-learning, 18)</a>) e a B+tree (<a href="https://flaviolovatti.github.io/system-design-learning/storage/30-btree.html">B+tree (system-design-learning, 30)</a>) também gravam no log antes de mudar os dados: é ele que garante a recuperação depois de um crash.</p></div>
+    <div class="note"><h3>Mesmo log, outro uso</h3><p>Réplicas (<a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-2/04-leader-follower-replication.html">Replicação líder-seguidor (replicacao-e-particionamento, 04)</a>) e CDC leem o mesmo WAL. A LSM tree (<a href="https://flaviolovatti.github.io/armazenamento/nivel-1/02-lsm-tree.html">LSM tree (armazenamento, 02)</a>) e a B+tree (<a href="https://flaviolovatti.github.io/armazenamento/nivel-1/01-btree.html">B+tree (armazenamento, 01)</a>) também gravam no log antes de mudar os dados: é ele que garante a recuperação depois de um crash.</p></div>
   </div>
 </section>
 
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Na prática</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>O outbox com o roteador de eventos do Debezium está em <a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a>, e o CDC usado para invalidar cache (mcsqueal, Canal) com os parâmetros de log do banco (<code>wal_level</code>, <code>binlog_row_image</code>, limite do slot) em <a href="https://flaviolovatti.github.io/system-design-learning/caching/77-cache-invalidation.html">Consistência e invalidação de cache (system-design-learning, 77)</a>. Aqui fica o CDC como integração de dados: começar uma cópia, mantê-la em ordem e operar o conector. Bancos gerenciados também oferecem o fluxo pronto, como o DynamoDB Streams (retenção de 24 h) e os change streams do MongoDB, com as mesmas perguntas de snapshot, ordem e atraso.</p>
+  <p>O outbox com o roteador de eventos do Debezium está em <a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-2/07-exactly-once.html">Exactly-once em mensageria (mensageria-e-integracao, 07)</a>, e o CDC usado para invalidar cache (mcsqueal, Canal) com os parâmetros de log do banco (<code>wal_level</code>, <code>binlog_row_image</code>, limite do slot) em <a href="https://flaviolovatti.github.io/trafego-e-cache/nivel-2/06-cache-invalidation.html">Consistência e invalidação de cache (trafego-e-cache, 06)</a>. Aqui fica o CDC como integração de dados: começar uma cópia, mantê-la em ordem e operar o conector. Bancos gerenciados também oferecem o fluxo pronto, como o DynamoDB Streams (retenção de 24 h) e os change streams do MongoDB, com as mesmas perguntas de snapshot, ordem e atraso.</p>
   <div class="cases">
     <div class="case"><span class="who">LinkedIn · Databus</span><h3>Um barramento de mudanças com bootstrap</h3>
       <p><b>Problema:</b> vários sistemas derivados (índices de busca, caches, grafo social) precisavam acompanhar as mudanças dos bancos de origem sem dupla escrita na aplicação.</p>
@@ -527,7 +527,7 @@ pre { font-variant-ligatures: none; }
 <section aria-labelledby="cfg-h">
   <span class="eyebrow">Ferramentas</span>
   <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
-  <p>Os parâmetros abaixo mudam diretamente o comportamento estudado nesta página. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões e limites mudam, então confira a documentação da versão que você usa. <code>wal_level</code>, <code>max_slot_wal_keep_size</code>, <code>binlog_format</code>/<code>binlog_row_image</code>, <code>heartbeat.interval.ms</code> e <code>snapshot.mode</code> estão em <a href="https://flaviolovatti.github.io/system-design-learning/caching/77-cache-invalidation.html">Consistência e invalidação de cache (system-design-learning, 77)</a>.</p>
+  <p>Os parâmetros abaixo mudam diretamente o comportamento estudado nesta página. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões e limites mudam, então confira a documentação da versão que você usa. <code>wal_level</code>, <code>max_slot_wal_keep_size</code>, <code>binlog_format</code>/<code>binlog_row_image</code>, <code>heartbeat.interval.ms</code> e <code>snapshot.mode</code> estão em <a href="https://flaviolovatti.github.io/trafego-e-cache/nivel-2/06-cache-invalidation.html">Consistência e invalidação de cache (trafego-e-cache, 06)</a>.</p>
   <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
   <div class="table-wrap"><table class="cfg">
     <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
@@ -559,7 +559,7 @@ pre { font-variant-ligatures: none; }
     <div class="note"><h3>Reprocessar sem parar</h3><p>Prepare o snapshot incremental antes de precisar: tabela de sinais criada, capturada e testada. O backfill de uma tabela vira um comando, e o streaming das outras continua.</p></div>
     <div class="note"><h3>Consumidor idempotente pela posição</h3><p>A entrega é pelo menos uma vez. Guardar a última posição aplicada por chave levou o histórico de 22.930 para os 18.982 esperados no cenário 5. Sem isso, cada queda do consumidor duplica linhas.</p></div>
     <div class="note"><h3>Schema é contrato</h3><p>Uma coluna renomeada no banco quebra todo consumidor do tópico. Use um registry de schemas com regra de compatibilidade e trate migrações como mudança de API.</p></div>
-    <div class="note"><h3>Ensaie o failover do banco</h3><p>Troque o primário em homologação e veja o que acontece com o conector: continua pela posição (GTID, slot sincronizado) ou exige snapshot? Descobrir isso no dia do incidente custa horas de tabela sendo recopiada (<a href="https://flaviolovatti.github.io/system-design-learning/partitioning/27-leader-follower-replication.html">Replicação líder-seguidor (system-design-learning, 27)</a>).</p></div>
+    <div class="note"><h3>Ensaie o failover do banco</h3><p>Troque o primário em homologação e veja o que acontece com o conector: continua pela posição (GTID, slot sincronizado) ou exige snapshot? Descobrir isso no dia do incidente custa horas de tabela sendo recopiada (<a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-2/04-leader-follower-replication.html">Replicação líder-seguidor (replicacao-e-particionamento, 04)</a>).</p></div>
     <div class="note"><h3>CDC bruto fica dentro de casa</h3><p>Eventos de tabela expõem o modelo interno. Para outros times, publique eventos de negócio pela outbox (cenário 7) e use o CDC bruto para cópias que você mesmo controla, como índices e o warehouse.</p></div>
   </div>
 </section>
@@ -593,7 +593,7 @@ pre { font-variant-ligatures: none; }
     <p class="pit"><b>Erro comum:</b> exportar com <code>pg_dump</code> hoje e ligar o conector amanhã "a partir de agora".</p></details>
   <details><summary>Como copiar uma tabela enorme sem segurar o banco?</summary>
     <p>Em blocos pela chave primária, com o streaming ligado. Antes e depois de cada bloco, uma marca é gravada no próprio banco; quando ela aparece no log, as linhas do bloco que mudaram entre as marcas são descartadas, porque o evento do log é mais novo. Não há lock nem transação longa, e dá para pausar.</p>
-    <p class="fu"><b>Follow-up:</b> "Por que não uma transação REPEATABLE READ única?" Porque ela segura versões antigas (vacuum, undo) por horas, o que tem custo no banco inteiro (<a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">MVCC e níveis de isolamento (system-design-learning, 21)</a>).</p>
+    <p class="fu"><b>Follow-up:</b> "Por que não uma transação REPEATABLE READ única?" Porque ela segura versões antigas (vacuum, undo) por horas, o que tem custo no banco inteiro (<a href="https://flaviolovatti.github.io/armazenamento/nivel-2/04-mvcc-isolation.html">MVCC e níveis de isolamento (armazenamento, 04)</a>).</p>
     <p class="pit"><b>Erro comum:</b> paginar com <code>OFFSET</code>: fica mais lento a cada página e pula ou repete linhas quando alguém insere no meio.</p></details>
   <details><summary>Como garantir ordem e evitar duplicatas nos consumidores?</summary>
     <p>Particionar pela chave primária mantém a ordem de cada linha: no cenário 5, rodízio aplica 4.222 eventos fora de ordem e deixa 249 linhas erradas; hash do id, 0 e 0. A entrega é pelo menos uma vez; ignorar posição ≤ última aplicada da chave leva o histórico de 22.930 para os 18.982 esperados.</p>
@@ -604,7 +604,7 @@ pre { font-variant-ligatures: none; }
     <p class="fu"><b>Follow-up:</b> "O que é pior, perder o slot ou o disco?" Perder o disco para o banco de produção; perder o slot custa um snapshot. Por isso o limite existe.</p>
     <p class="pit"><b>Erro comum:</b> criar um slot de teste e esquecer: ninguém consome, ninguém monitora, e o WAL cresce em silêncio.</p></details>
   <details><summary>Como publicar um evento de domínio junto com a escrita?</summary>
-    <p>Com o transactional outbox: na mesma transação do pedido, inserir uma linha numa tabela outbox que o CDC lê do log. No cenário 7, publicar depois do commit perde 31 eventos e publicar antes cria 27 fantasmas; a outbox dá 966 pedidos e 966 eventos (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a>).</p>
+    <p>Com o transactional outbox: na mesma transação do pedido, inserir uma linha numa tabela outbox que o CDC lê do log. No cenário 7, publicar depois do commit perde 31 eventos e publicar antes cria 27 fantasmas; a outbox dá 966 pedidos e 966 eventos (<a href="https://flaviolovatti.github.io/mensageria-e-integracao/nivel-2/07-exactly-once.html">Exactly-once em mensageria (mensageria-e-integracao, 07)</a>).</p>
     <p class="fu"><b>Follow-up:</b> "A tabela outbox cresce para sempre?" Não precisa: depois que o evento está no log, a linha pode ser apagada; o CDC já leu a inserção.</p>
     <p class="pit"><b>Erro comum:</b> publicar o CDC bruto da tabela de pedidos como se fosse o evento de negócio.</p></details>
   <details><summary>O que fazer com mudanças de schema?</summary>
@@ -619,7 +619,7 @@ pre { font-variant-ligatures: none; }
     <p class="pit"><b>Erro comum:</b> recriar o slot "do zero" e religar o conector sem snapshot: o que mudou nos 2 dias nunca chega.</p></details>
   <details><summary>O primário do Postgres caiu e a réplica foi promovida. O CDC continua?</summary>
     <p>Até o Postgres 16, o slot lógico não existia na réplica: o conector tem que recomeçar com snapshot. A partir do 17, um slot marcado para failover é sincronizado para a réplica, e o conector continua do ponto confirmado. No MySQL com GTID, o conector continua de outra réplica.</p>
-    <p class="fu"><b>Follow-up:</b> "E as mudanças confirmadas no primário antigo que não chegaram à réplica?" Somem para o banco e para o CDC; é o risco do failover assíncrono (<a href="https://flaviolovatti.github.io/system-design-learning/partitioning/27-leader-follower-replication.html">Replicação líder-seguidor (system-design-learning, 27)</a>).</p>
+    <p class="fu"><b>Follow-up:</b> "E as mudanças confirmadas no primário antigo que não chegaram à réplica?" Somem para o banco e para o CDC; é o risco do failover assíncrono (<a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-2/04-leader-follower-replication.html">Replicação líder-seguidor (replicacao-e-particionamento, 04)</a>).</p>
     <p class="pit"><b>Erro comum:</b> descobrir isso no primeiro failover de produção.</p></details>
   <details><summary>Outro time quer os eventos da sua tabela de pedidos. Você dá o tópico do CDC?</summary>
     <p>De preferência não. O tópico do CDC é o seu modelo interno: coluna renomeada vira incidente deles. Publique um evento de negócio estável pela outbox, ou um tópico derivado com schema versionado, e guarde o CDC bruto para cópias suas.</p>
@@ -627,7 +627,7 @@ pre { font-variant-ligatures: none; }
     <p class="pit"><b>Erro comum:</b> deixar o tópico aberto "porque é fácil" e descobrir dez consumidores depois do primeiro ALTER.</p></details>
   <details><summary>Como testar um pipeline de CDC?</summary>
     <p>Com um verificador que compara origem e destino por chave, rodado em cenários de falha: consumidor que cai entre aplicar e commitar, transação longa, delete, snapshot com escrita concorrente, failover do banco. É o que o demo faz em cada cenário: contar linhas divergentes no fim.</p>
-    <p class="fu"><b>Follow-up:</b> "E em produção?" Reconciliação periódica por amostra ou por checksum de faixas de chave (a ideia de <a href="https://flaviolovatti.github.io/system-design-learning/partitioning/24-merkle-anti-entropy.html">Merkle tree e anti-entropy (system-design-learning, 24)</a>).</p>
+    <p class="fu"><b>Follow-up:</b> "E em produção?" Reconciliação periódica por amostra ou por checksum de faixas de chave (a ideia de <a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-3/08-merkle-anti-entropy.html">Merkle tree e anti-entropy (replicacao-e-particionamento, 08)</a>).</p>
     <p class="pit"><b>Erro comum:</b> testar só o caminho feliz, uma escrita por vez, sem queda nenhuma.</p></details>
 </section>
 

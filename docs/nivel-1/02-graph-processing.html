@@ -476,7 +476,7 @@ superstep++;
 <section aria-labelledby="part-h">
   <span class="eyebrow">Cenário 5</span>
   <h2 id="part-h">Particionamento: hash, intervalo ou vertex-cut</h2>
-  <p>Dividir os vértices (<strong>edge-cut</strong>: a aresta que liga dois workers vira mensagem remota) ou dividir as arestas (<strong>vertex-cut</strong>: o vértice com arestas em vários workers vira uma réplica mestra e espelhos, que sincronizam a cada superpasso). O <a href="https://flaviolovatti.github.io/system-design-learning/partitioning/29-sharding.html">Sharding e resharding (system-design-learning, 29)</a> discute a escolha de chave em geral; aqui o que importa são as mensagens e o worker mais lento.</p>
+  <p>Dividir os vértices (<strong>edge-cut</strong>: a aresta que liga dois workers vira mensagem remota) ou dividir as arestas (<strong>vertex-cut</strong>: o vértice com arestas em vários workers vira uma réplica mestra e espelhos, que sincronizam a cada superpasso). O <a href="https://flaviolovatti.github.io/replicacao-e-particionamento/nivel-1/03-sharding.html">Sharding e resharding (replicacao-e-particionamento, 03)</a> discute a escolha de chave em geral; aqui o que importa são as mensagens e o worker mais lento.</p>
   <figure>
     <div class="diagram">
       <svg viewBox="0 0 960 250" role="img" aria-label="Edge-cut: hub inteiro num worker com todas as arestas. Vertex-cut: arestas do hub divididas entre workers, com réplicas sincronizando com a mestra">

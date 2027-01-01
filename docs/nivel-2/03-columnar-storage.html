@@ -474,7 +474,7 @@ pre { font-variant-ligatures: none; }
   </figure>
   <div class="notes">
     <div class="note"><h3>Por que o ingênuo explode</h3><p>Uma venda nova toca 16 colunas, e o bloco aberto de cada uma está comprimido: inserir uma linha é recodificar o bloco inteiro de cada coluna. A estimativa usa os 15,2 bytes por linha comprimida medidos × o tamanho do bloco aberto a cada inserção.</p></div>
-    <div class="note"><h3>Delta store</h3><p>As escritas vão para um buffer por linha (na memória e num log); a cada 8.192 linhas, um bloco é codificado uma vez. As consultas leem os blocos e o buffer. É a mesma ideia da memtable da <a href="https://flaviolovatti.github.io/system-design-learning/storage/18-lsm-tree.html">LSM tree (system-design-learning, 18)</a>: o MergeTree do ClickHouse, o tuple mover do Vertica, o delta store do SQL Server.</p></div>
+    <div class="note"><h3>Delta store</h3><p>As escritas vão para um buffer por linha (na memória e num log); a cada 8.192 linhas, um bloco é codificado uma vez. As consultas leem os blocos e o buffer. É a mesma ideia da memtable da <a href="https://flaviolovatti.github.io/armazenamento/nivel-1/02-lsm-tree.html">LSM tree (armazenamento, 02)</a>: o MergeTree do ClickHouse, o tuple mover do Vertica, o delta store do SQL Server.</p></div>
     <div class="note"><h3>Atualizar uma venda</h3><p>Por linha, regrava 1 página de 8 KB. Por coluna, recodifica o bloco da coluna (2,0 KB no caso do status) ou marca a linha como apagada e reinsere no delta store, deixando a junção para a compactação.</p></div>
   </div>
 </section>
@@ -487,7 +487,7 @@ pre { font-variant-ligatures: none; }
       <thead><tr><th></th><th>Por linha (OLTP)</th><th>Por coluna (OLAP)</th></tr></thead>
       <tbody>
         <tr><td>Consulta típica</td><td>"o pedido 4.812": uma linha, todas as colunas</td><td>"faturamento por região": milhões de linhas, poucas colunas</td></tr>
-        <tr><td>Escrita</td><td>inserir e atualizar uma linha é barato (<a href="https://flaviolovatti.github.io/system-design-learning/storage/30-btree.html">B+tree (system-design-learning, 30)</a>)</td><td>cara linha a linha; boa em lotes</td></tr>
+        <tr><td>Escrita</td><td>inserir e atualizar uma linha é barato (<a href="https://flaviolovatti.github.io/armazenamento/nivel-1/01-btree.html">B+tree (armazenamento, 01)</a>)</td><td>cara linha a linha; boa em lotes</td></tr>
         <tr><td>Compressão</td><td>pouca: tipos misturados lado a lado</td><td>3 a 40× por coluna, mais na chave de ordenação</td></tr>
         <tr><td>Pular dados</td><td>índices por chave; BRIN por bloco</td><td>projeção + zone maps por bloco e coluna</td></tr>
         <tr><td>Exemplos</td><td>Postgres, MySQL, Oracle, SQL Server (tabelas normais)</td><td>ClickHouse, Snowflake, BigQuery, Redshift, DuckDB</td></tr>
@@ -512,11 +512,11 @@ pre { font-variant-ligatures: none; }
       <p><b>Trade-off:</b> remontar registros inteiros custa; o ganho vem quando a consulta usa poucas folhas, como a projeção do cenário 5 (102,0 MB → 22,9 MB).</p></div>
     <div class="case"><span class="who">Apache ORC · Hive</span><h3>Stripes e um índice leve dentro do arquivo</h3>
       <p><b>Problema:</b> pular dados no Hive sem um índice separado para manter.</p>
-      <p><b>Escolha:</b> o arquivo é dividido em stripes, e dentro de cada stripe há mínimo e máximo a cada bloco de linhas (por padrão 10.000), além de estatísticas por stripe e por arquivo. Bloom filters por coluna são opcionais (<a href="https://flaviolovatti.github.io/system-design-learning/storage/17-bloom-filter.html">Bloom filter (system-design-learning, 17)</a>).</p>
+      <p><b>Escolha:</b> o arquivo é dividido em stripes, e dentro de cada stripe há mínimo e máximo a cada bloco de linhas (por padrão 10.000), além de estatísticas por stripe e por arquivo. Bloom filters por coluna são opcionais (<a href="https://flaviolovatti.github.io/armazenamento/nivel-3/07-bloom-filter.html">Bloom filter (armazenamento, 07)</a>).</p>
       <p><b>Trade-off:</b> é o zone map do cenário 4: só pula se os valores estiverem agrupados. Em ordem de chegada, "região = Sul" ainda lê 123 de 123 blocos.</p></div>
     <div class="case"><span class="who">ClickHouse · MergeTree</span><h3>A chave de ordenação é o índice</h3>
       <p><b>Problema:</b> filtrar bilhões de linhas por intervalo sem um índice por linha.</p>
-      <p><b>Escolha:</b> cada parte é gravada ordenada pelo <code>ORDER BY</code>, e o índice primário é esparso: uma marca a cada granule de 8.192 linhas, o mesmo tamanho de bloco do demo. Partes são fundidas em segundo plano, como a compactação da <a href="https://flaviolovatti.github.io/system-design-learning/storage/18-lsm-tree.html">LSM tree (system-design-learning, 18)</a>. <code>LowCardinality</code> aplica dicionário a colunas de texto.</p>
+      <p><b>Escolha:</b> cada parte é gravada ordenada pelo <code>ORDER BY</code>, e o índice primário é esparso: uma marca a cada granule de 8.192 linhas, o mesmo tamanho de bloco do demo. Partes são fundidas em segundo plano, como a compactação da <a href="https://flaviolovatti.github.io/armazenamento/nivel-1/02-lsm-tree.html">LSM tree (armazenamento, 02)</a>. <code>LowCardinality</code> aplica dicionário a colunas de texto.</p>
       <p><b>Trade-off:</b> a ordem escolhida ganha e as outras perdem, como no cenário 4 (região: 26 de 123 blocos ordenando por região; data: de 3 para 86). Inserções pequenas e frequentes criam partes demais.</p></div>
     <div class="case"><span class="who">Snowflake (SIGMOD 2016)</span><h3>Micro-partições imutáveis e poda por metadados</h3>
       <p><b>Problema:</b> um data warehouse sem índices para o usuário manter.</p>
@@ -553,7 +553,7 @@ pre { font-variant-ligatures: none; }
       <tr><td>Qualquer formato</td><td class="param">tipos das colunas</td><td>datas como data, números como número, textos repetidos com dicionário</td><td>—</td><td>guardar datas como texto: perde delta, RLE e mínimo e máximo comparáveis</td></tr>
     </tbody>
   </table></div>
-  <p>Bloom filters por coluna, para igualdade em colunas espalhadas, estão em <a href="https://flaviolovatti.github.io/system-design-learning/storage/17-bloom-filter.html">Bloom filter (system-design-learning, 17)</a>; arquivos pequenos, compactação e metadados de tabela (Iceberg, Delta, Hudi), no <a href="04-lakehouse-table-format.html">exemplo 04</a>.</p>
+  <p>Bloom filters por coluna, para igualdade em colunas espalhadas, estão em <a href="https://flaviolovatti.github.io/armazenamento/nivel-3/07-bloom-filter.html">Bloom filter (armazenamento, 07)</a>; arquivos pequenos, compactação e metadados de tabela (Iceberg, Delta, Hudi), no <a href="04-lakehouse-table-format.html">exemplo 04</a>.</p>
 </section>
 
 <section aria-labelledby="prod-h">
@@ -598,7 +598,7 @@ pre { font-variant-ligatures: none; }
     <p class="pit"><b>Erro comum:</b> pôr uma coluna de alta cardinalidade, como o id, na frente da chave e perder as corridas de todas as seguintes.</p></details>
   <details><summary>Zone map é um índice?</summary>
     <p>É um índice grosso e passivo: para cada bloco, guarda o mínimo e o máximo de cada coluna. Custa quase nada para manter (atualiza ao gravar o bloco) e só serve se os valores estiverem agrupados. No cenário 4, "data entre 10 e 16 de março" lê 3 de 123 blocos em ordem de chegada; ordenando por região, 86 de 123.</p>
-    <p class="fu"><b>Follow-up:</b> "E para igualdade num valor raro e espalhado?" Mínimo e máximo não ajudam; um bloom filter por coluna e por bloco responde "certamente não está aqui" (<a href="https://flaviolovatti.github.io/system-design-learning/storage/17-bloom-filter.html">Bloom filter (system-design-learning, 17)</a>).</p>
+    <p class="fu"><b>Follow-up:</b> "E para igualdade num valor raro e espalhado?" Mínimo e máximo não ajudam; um bloom filter por coluna e por bloco responde "certamente não está aqui" (<a href="https://flaviolovatti.github.io/armazenamento/nivel-3/07-bloom-filter.html">Bloom filter (armazenamento, 07)</a>).</p>
     <p class="pit"><b>Erro comum:</b> esperar busca pontual rápida. Mesmo podando bem, a unidade lida é o bloco inteiro de 8.192 linhas.</p></details>
   <details><summary>O que é execução vetorizada e por que ajuda?</summary>
     <p>Os operadores trocam lotes de valores (1.024 no demo) em vez de uma linha por vez. O custo de interpretar a consulta (despachar o nó, testar o tipo, chamar) passa a ser pago por lote: no cenário 6, 9 chamadas por linha (9.000.000 no ano) viram 2 por lote (1.954). Os laços internos ficam simples, sem desvios, e o processador pode usar SIMD.</p>
@@ -613,13 +613,13 @@ pre { font-variant-ligatures: none; }
     <p class="fu"><b>Follow-up:</b> "E se a ingestão chega a cada minuto?" Grave arquivos pequenos e compacte em segundo plano, com uma camada de tabela que troca os arquivos de forma atômica (<a href="04-lakehouse-table-format.html">exemplo 04</a>).</p>
     <p class="pit"><b>Erro comum:</b> particionar por uma coluna de alta cardinalidade (por usuário, por hora e cliente) e gerar milhões de arquivos de poucos KB.</p></details>
   <details><summary>Como atualizar ou apagar linhas num formato imutável?</summary>
-    <p>Sem reescrever no lugar: as mudanças vão para um delta store por linha ou para marcas de linha apagada, e a leitura junta os blocos com essas marcas; a compactação regrava os blocos depois, como a <a href="https://flaviolovatti.github.io/system-design-learning/storage/18-lsm-tree.html">LSM tree (system-design-learning, 18)</a>. No cenário 7, atualizar o status de 1 venda recodifica o bloco de status (2,0 KB), contra 1 página de 8 KB por linha.</p>
+    <p>Sem reescrever no lugar: as mudanças vão para um delta store por linha ou para marcas de linha apagada, e a leitura junta os blocos com essas marcas; a compactação regrava os blocos depois, como a <a href="https://flaviolovatti.github.io/armazenamento/nivel-1/02-lsm-tree.html">LSM tree (armazenamento, 02)</a>. No cenário 7, atualizar o status de 1 venda recodifica o bloco de status (2,0 KB), contra 1 página de 8 KB por linha.</p>
     <p class="fu"><b>Follow-up:</b> "E se forem muitas atualizações?" A leitura fica mais lenta a cada marca acumulada, até a compactação; agende-a pelo volume de mudanças, não só pelo relógio.</p>
     <p class="pit"><b>Erro comum:</b> regravar o arquivo inteiro a cada pequena mudança, ou esquecer que dado "apagado" continua nos arquivos antigos até a compactação e a limpeza.</p></details>
 
   <h3 class="iv-group">Follow-ups do entrevistador</h3>
   <details><summary>Projete o armazenamento de um data warehouse para eventos de cliques</summary>
-    <p>Arquivos colunares imutáveis (Parquet) particionados por dia, ordenados por (cliente, tempo) dentro da partição, com row groups de ~128 MB e estatísticas. Ingestão em lotes a cada poucos minutos ou por um buffer; compactação de arquivos pequenos em segundo plano; colunas de texto repetido com dicionário; consultas com projeção e pushdown. Contagens de distintos com sketches (<a href="https://flaviolovatti.github.io/system-design-learning/storage/23-hyperloglog-count-min.html">HyperLogLog e Count-Min Sketch (system-design-learning, 23)</a>).</p>
+    <p>Arquivos colunares imutáveis (Parquet) particionados por dia, ordenados por (cliente, tempo) dentro da partição, com row groups de ~128 MB e estatísticas. Ingestão em lotes a cada poucos minutos ou por um buffer; compactação de arquivos pequenos em segundo plano; colunas de texto repetido com dicionário; consultas com projeção e pushdown. Contagens de distintos com sketches (<a href="https://flaviolovatti.github.io/armazenamento/nivel-3/09-hyperloglog-count-min.html">HyperLogLog e Count-Min Sketch (armazenamento, 09)</a>).</p>
     <p class="fu"><b>Follow-up:</b> "E a consulta por campanha, que não está na ordem?" Bloom filter por coluna, uma tabela agregada por campanha ou uma segunda cópia ordenada por ela, conforme a frequência.</p>
     <p class="pit"><b>Erro comum:</b> particionar por cliente: milhões de pastas, arquivos minúsculos e nenhuma vantagem para os filtros por data.</p></details>
   <details><summary>A tabela está em Parquet e a consulta continua lenta. O que você olha?</summary>
